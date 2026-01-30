@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.googletagmanager.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net; img-src 'self' data: https:;">
+    <title>Neon Snake - Production Game</title>
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div id="app" role="main">
+        <header>
+            <h1>🐍 NEON SNAKE 🐍</h1>
+            <p>Production-Ready Browser Game</p>
+        </header>
+
+        <nav class="tabs" role="tablist" aria-label="Game sections">
+            <button class="tab-btn active" data-tab="game" role="tab" aria-selected="true" aria-controls="game-panel">🎮
+                GAME</button>
+            <button class="tab-btn" data-tab="leaderboard" role="tab" aria-selected="false"
+                aria-controls="leaderboard-panel">🏆 LEADERBOARD</button>
+            <button class="tab-btn" data-tab="profile" role="tab" aria-selected="false" aria-controls="profile-panel">👤
+                PROFILE</button>
+            <button class="tab-btn" data-tab="devtools" role="tab" aria-selected="false"
+                aria-controls="devtools-panel">🔧 DEV TOOLS</button>
+        </nav>
+
+        <div id="game-panel" class="tab-content active" role="tabpanel" aria-labelledby="game-tab">
+            <div class="game-info">
+                <div class="info-box">
+                    <div class="info-label">Score</div>
+                    <div class="info-value" id="score" aria-live="polite" aria-atomic="true">0</div>
+                </div>
+                <div class="info-box">
+                    <div class="info-label">High Score</div>
+                    <div class="info-value" id="highScore">0</div>
+                </div>
+                <div class="info-box">
+                    <div class="info-label">Status</div>
+                    <div class="info-value" id="gameStatus" aria-live="assertive" aria-atomic="true">Ready</div>
+                </div>
+            </div>
+
+            <canvas id="gameCanvas" width="600" height="600" aria-label="Game canvas for Neon Snake"></canvas>
+
+            <div class="controls">
+                <h3>🎮 Controls</h3>
+                <p><strong>Arrow Keys / WASD:</strong> Move snake</p>
+                <p><strong>Space:</strong> Pause/Resume</p>
+                <p><strong>Enter:</strong> Restart game</p>
+                <p><strong>Tab:</strong> Navigate menu</p>
+            </div>
+
+            <div style="text-align: center;">
+                <button class="btn" id="startBtn" aria-label="Start new game">Start Game</button>
+                <button class="btn" id="pauseBtn" disabled aria-label="Pause game">Pause</button>
+            </div>
+        </div>
+
+        <div id="leaderboard-panel" class="tab-content" role="tabpanel" aria-labelledby="leaderboard-tab">
+            <h2 style="text-align: center; margin-bottom: 20px;">🏆 Global Leaderboard</h2>
+            <div id="leaderboardLoading" style="text-align: center;">
+                <div class="loading"></div>
+                <p>Loading leaderboard...</p>
+            </div>
+            <ul id="leaderboard-list" aria-label="Top 10 high scores"></ul>
+        </div>
+
+        <div id="profile-panel" class="tab-content" role="tabpanel" aria-labelledby="profile-tab">
+            <div class="profile-section">
+                <h2>👤 Player Profile</h2>
+                <div id="authSection">
+                    <p style="margin: 20px 0;">Sign in to save your scores and compete globally!</p>
+                    <button class="btn" id="signInBtn" aria-label="Sign in with Google">Sign In with Google</button>
+                </div>
+                <div id="profileSection" style="display: none;">
+                    <img id="profileImg" class="profile-img" src="" alt="User profile picture">
+                    <h3 id="profileName"></h3>
+                    <p id="profileEmail" style="opacity: 0.8; margin: 10px 0;"></p>
+                    <div class="info-box" style="margin: 20px auto; max-width: 300px;">
+                        <div class="info-label">Personal Best</div>
+                        <div class="info-value" id="personalBest">0</div>
+                    </div>
+                    <button class="btn" id="signOutBtn" aria-label="Sign out">Sign Out</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="devtools-panel" class="tab-content" role="tabpanel" aria-labelledby="devtools-tab">
+            <h2 style="text-align: center; margin-bottom: 20px;">🔧 System Health & Tests</h2>
+            <div class="test-results" id="testResults" aria-live="polite"></div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn" id="runTestsBtn" aria-label="Run all tests">Run All Tests</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameOverModal" role="dialog" aria-labelledby="gameOverTitle" aria-modal="true">
+        <div class="modal-content">
+            <h2 id="gameOverTitle">GAME OVER</h2>
+            <p style="font-size: 1.5rem; margin: 20px 0;">Final Score: <span id="finalScore"
+                    style="color: #00ffff;">0</span></p>
+            <p id="highScoreMsg" style="font-size: 1.2rem; color: #ffd700; margin: 15px 0;"></p>
+            <button class="btn" id="restartBtn" aria-label="Restart game">Play Again</button>
+            <button class="btn" id="closeModalBtn" aria-label="Close game over dialog">Close</button>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+
+    <!-- Application Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/logger.js"></script>
+    <script src="js/analytics.js"></script>
+    <script src="js/firebase-service.js"></script>
+    <script src="js/game-engine.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/input-handler.js"></script>
+    <script src="js/test-runner.js"></script>
+    <script src="js/ui-controller.js"></script>
+    <script src="js/main.js"></script>
+</body>
+
+</html>
