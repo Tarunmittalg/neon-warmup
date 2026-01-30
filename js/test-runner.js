@@ -120,3 +120,60 @@ testRunner.addTest('Game State Management', () => {
     if (game.state !== 'PLAYING') throw new Error('Game state not updated');
     game.state = initialState;
 });
+
+testRunner.addTest('Performance Monitor', () => {
+    if (typeof performanceMonitor === 'undefined') throw new Error('Performance monitor not initialized');
+    const metrics = performanceMonitor.getMetrics();
+    if (typeof metrics.fps !== 'number') throw new Error('FPS metric not available');
+});
+
+testRunner.addTest('Accessibility Manager', () => {
+    if (typeof accessibilityManager === 'undefined') throw new Error('Accessibility manager not initialized');
+    const report = accessibilityManager.getComplianceReport();
+    if (!report.screenReaderSupport) throw new Error('Screen reader support not available');
+});
+
+testRunner.addTest('Security Manager', () => {
+    if (typeof securityManager === 'undefined') throw new Error('Security manager not initialized');
+    const report = securityManager.getSecurityReport();
+    if (!report.cspEnabled) throw new Error('CSP not enabled');
+    if (!report.inputValidation) throw new Error('Input validation not enabled');
+});
+
+testRunner.addTest('Security - Input Sanitization', () => {
+    const malicious = '<script>alert("xss")</script>';
+    const sanitized = securityManager.sanitize(malicious);
+    if (sanitized.includes('<script>')) throw new Error('XSS vulnerability detected');
+});
+
+testRunner.addTest('Security - Score Validation', () => {
+    // Valid score
+    if (!securityManager.validateScoreSubmission(100, 10000)) {
+        throw new Error('Valid score rejected');
+    }
+    // Invalid score (too high for time)
+    if (securityManager.validateScoreSubmission(10000, 100)) {
+        throw new Error('Invalid score accepted');
+    }
+});
+
+testRunner.addTest('Accessibility - ARIA Labels', () => {
+    const report = accessibilityManager.getComplianceReport();
+    if (!report.ariaLabels) throw new Error('Missing ARIA labels');
+});
+
+testRunner.addTest('Accessibility - Keyboard Navigation', () => {
+    const report = accessibilityManager.getComplianceReport();
+    if (!report.keyboardNav) throw new Error('Keyboard navigation not supported');
+});
+
+testRunner.addTest('Performance - FPS Target', () => {
+    // Run a few frames to get metrics
+    for (let i = 0; i < 10; i++) {
+        performanceMonitor.startFrame();
+        performanceMonitor.endFrame();
+    }
+    // FPS should be reasonable (allowing for test environment)
+    const metrics = performanceMonitor.getMetrics();
+    if (metrics.fps < 30) throw new Error('Performance below acceptable threshold');
+});

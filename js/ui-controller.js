@@ -69,7 +69,14 @@ class UIController {
         });
 
         document.getElementById('runTestsBtn').addEventListener('click', () => {
-            testRunner.runAll();
+            testRunner.runAll().then(() => {
+                // Append performance and security reports
+                const container = document.getElementById('testResults');
+                container.innerHTML += '<h3 style="margin-top: 20px;">Performance Metrics</h3>';
+                container.innerHTML += performanceMonitor.getReport();
+                container.innerHTML += '<h3 style="margin-top: 20px;">Security Status</h3>';
+                container.innerHTML += securityManager.getDetailedReport();
+            });
         });
     }
 
